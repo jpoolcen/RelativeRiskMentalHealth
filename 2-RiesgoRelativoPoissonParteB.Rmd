@@ -1,0 +1,278 @@
+---
+title: "2-Riesgo Relativo con Poisson"
+author: "Jorge Pool"
+date: "Marzo 2026"
+output:
+  html_document:
+    theme: flatly
+    toc: true
+    toc_float: true
+    code_folding: hide    
+    df_print: paged
+css: custom.css
+---
+
+## Riesgo relativo asumiendo Poisson y Covariables socioeconómicas
+
+Agregando las covariables del entorno socioecononica podemos evaluar si esto mejora el Pseudo $R^2$, esto significa que las covariables explican la variabilidad de las observaciones.
+
+
+```{r librerias}
+library(DBI)
+library(RPostgres)
+library(dplyr)
+library(tidyr)
+library(reshape2)
+library(scico)
+library(ggplot2)
+library(purrr)
+library(broom)
+```
+
+
+```{r db}
+
+con <- dbConnect(
+  RPostgres::Postgres(),
+  dbname = "db_geoinps",
+  host = "localhost",
+  port = 5432,
+  user = "postgres",
+  password = "admin"
+)
+```
+
+
+```{r load data from database}
+
+df<-dbGetQuery(con,"select * from mvw_dataset_salud_mental_extended order by year, cvegeo")
+
+
+```
+
+```{r ajustar tipos de datos}
+df <- df %>%
+  mutate(
+    year = as.integer(year),
+    y = as.numeric(y),
+    esperados = as.numeric(esperados),
+    poblacion = as.numeric(poblacion)
+  ) %>%
+  filter(!is.na(y), !is.na(esperados), esperados > 0)
+```
+
+
+En este modelo se agregan las variables socioeconomicas.
+
+
+```{r Ajustando el modelo con MAAS}
+####Ajuste de modelos
+years <- unique(df$year)
+modelos_socio <- map(years, function(yr) {
+  df_yr <- df %>% filter(year == yr)
+  
+  glm(y ~ tasa_depresion + 
+        tasa_sust_legales +
+        tasa_sust_no_legales +
+        tasa_violencia +
+        tasa_psiquiatras + 
+        tasa_psicologos+por_localidades_menos_5000+por_poblacion_dos_salarios,
+      offset = log(esperados),
+      data = df_yr,
+      family = poisson)
+})
+```
+
+
+```{r significancia de los coeficientes}
+
+resultados <- map2_dfr(modelos_socio, years, function(mod, yr) {
+  tidy(mod, conf.int = TRUE) %>%
+    mutate(
+      year          = yr,
+      IRR           = exp(estimate),
+      IRR_low       = exp(conf.low),
+      IRR_high      = exp(conf.high),
+      significancia = case_when(
+        p.value < 0.001 ~ "***",
+        p.value < 0.01  ~ "**",
+        p.value < 0.05  ~ "*",
+        p.value < 0.10  ~ ".",
+        TRUE            ~ ""
+      )
+    ) %>%
+    select(year, term, estimate, IRR, IRR_low, IRR_high, p.value, significancia)
+}) %>%
+  arrange(year, term)
+
+#print(resultados, n = Inf)
+write.csv(resultados,"coeficientes_poisson_socioeconomicos.csv")
+
+
+```
+
+
+
+
+```{r heatmap de los coefcientes significativos}
+heat_data <- resultados %>%
+  filter(term != "(Intercept)") %>%
+  mutate(
+    etiqueta = paste0(round(IRR, 2), significancia),
+    term = factor(term,
+      levels = c(
+        "tasa_depresion",
+        "tasa_sust_legales",
+        "tasa_sust_no_legales",
+        "tasa_violencia",
+        "tasa_psiquiatras",
+        "tasa_psicologos",
+        "por_localidades_menos_5000",
+        "por_poblacion_dos_salarios"
+      ),
+      labels = c(
+        "Depresión",
+        "Sust. Legales",
+        "Sust. No Legales",
+        "Violencia",
+        "Psiquiatras",
+        "Psicólogos",
+        "Porcentaje pob. Rural",
+        "Porcentaje pob. dos salarios"
+      )
+    )
+  )
+
+# Heatmap
+ggplot(heat_data, aes(x = factor(year), y = term, fill = IRR)) +
+  geom_tile(color = "white", linewidth = 0.5) +
+  geom_text(aes(label = etiqueta), size = 2.5, color = "black") +
+  scale_fill_gradient2(
+    low      = "#2166AC",   # Efecto protector <1
+    mid      = "white",     # Sin efecto = 1 (neutro)
+    high     = "#D6604D",   # Incrementa el riesgo
+    midpoint = 1,
+    name     = "IRR"
+  ) +
+  labs(
+    title    = "Riesgo Relativo (IRR) por año y covariable (Modelo Poisson)",
+    subtitle = "Significancia: '.' p<0.10  '*' p<0.05  '**' p<0.01  '***' p<0.001",
+    x        = "Año",
+    y        = NULL
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    axis.text.x     = element_text(angle = 45, hjust = 1),
+    panel.grid      = element_blank(),
+    legend.position = "right"
+  )
+
+ggsave("heatmap_coeficientes_poisson_socioeconomicos.png",dpi=300,bg="white")
+```
+
+
+## Coeficiente de dispersion
+
+
+```{r devianza por modelo year}
+# Devianza por año
+devianza_tabla <- map2_dfr(modelos_socio, years, function(mod, yr) {
+  
+  D  <- deviance(mod)        # devianza residual
+  gl <- df.residual(mod)     # grados de libertad residuales
+  
+  data.frame(
+    year      = yr,
+    devianza  = round(D, 4),
+    gl        = gl,
+    razon_D_gl = round(D / gl, 4), # test de dispersion 
+    p_valor   = round(pchisq(D, gl, lower.tail = FALSE), 4)
+  )
+})
+
+knitr::kable(head(devianza_tabla,20),
+  col.names = c("Año", "D", "gl", "D/gl(Dispersion)", "p-valor"),
+  caption   = "Devianza residual por año"
+)
+
+write.csv(devianza_tabla,"devianza_poisson_socio.csv")
+```
+
+
+
+```{r}
+saveRDS(modelos, file = "modelos_poisson_socioeconomicos.rds")
+```
+
+```{r}
+df_resultados <- map2_dfr(modelos_socio, years, function(mod, yr) {
+  
+  df %>% 
+    filter(year == yr) %>%
+    mutate(
+      mu_hat = fitted(mod),
+      lambda = exp(predict(mod, type = "link") - log(esperados))
+    )
+})
+
+```
+
+
+
+```{r tabla de riesgo relativo}
+tbl_riesgo_relativo <- df_resultados %>%
+  mutate(
+    cvegeo = as.character(cvegeo),
+    smr    = y / esperados
+  ) %>%
+  select(year, cvegeo, y, esperados, smr, mu_hat, lambda) %>%
+  rename(lambda_hat_poisson = lambda)
+
+# Ver tabla
+knitr::kable(head(tbl_riesgo_relativo,10),
+  col.names = c("Año", "CVEGEO", "Y", "Esperados", "SMR", "μ̂", "λ Poisson"),
+  digits    = 4,
+  caption   = "Riesgo Relativo Poisson por municipio y año"
+)
+
+```
+
+
+```{r almacenar tabla}
+dbWriteTable(con,"tbl_riesgo_relativo_poisson_socio",tbl_riesgo_relativo)
+```
+
+
+
+```{r estimacion pseudo r2}
+
+df_r2_socio <- map2_dfr(modelos_socio, years, function(mod, yr) {
+  
+  data.frame(
+    year = yr,
+    null_deviance = mod$null.deviance,
+    residual_deviance = mod$deviance,
+    pseudo_r2 = 1 - (mod$deviance / mod$null.deviance),
+    df_null = mod$df.null,
+    df_residual = mod$df.residual
+  )
+})
+
+df_r2_socio
+
+```
+
+
+```{r plot pseudo r year}
+
+ggplot(df_r2, aes(x = year, y = pseudo_r2)) +
+  geom_line() +
+  geom_point() +
+  theme_minimal() +
+  labs(title = "Pseudo R² por año",
+       y = "Pseudo R² (Deviance)",
+       x = "Año")
+
+ggsave("pseudo_r_year_socioeconomico.png",dpi=300,bg="white")
+
+```

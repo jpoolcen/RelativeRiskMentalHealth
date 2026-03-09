@@ -1,0 +1,949 @@
+---
+title: "2-Riesgo Relativo con Poisson"
+author: "Jorge Pool"
+date: "Marzo 2026"
+output:
+  html_document:
+    theme: flatly
+    toc: true
+    toc_float: true
+    code_folding: hide    
+    df_print: paged
+css: custom.css
+---
+
+
+## Riesgo relativo con Poisson
+
+En el mapeo de enfermedades la estimación del riesgo relativo es uno de los principales ejes de investigación. Cuando se tiene una variable discreta, positiva, que representa los casos observados en un área (datos agregados), se puede planter una aproximación mediante distribuciones de probabilidad como Poisson, Binomial Negativa o Modelos con Ceros Inflados (ZI).
+
+La primera aproximación es asumir que \(Y_i\) proviene de una distribución Poisson con media
+\(\mu_i = E_i \lambda_i\), donde \(E_i\) representa los casos esperados bajo una tasa de referencia
+estándar y \(\lambda_i\) es el riesgo relativo.
+
+
+Utilizando modelos lineales generalizados (GLM), con una distribución **Poisson** con offset se plantea:
+
+
+\[
+Y_i \sim \text{Poisson}(\mu_i),
+\qquad
+\mu_i = E_i \lambda_i.
+\]
+
+Con una función de enlace logarítmica:
+
+\[
+\log(\mu_i) = \log(E_i) + \log(\lambda_i).
+\]
+
+El $\log(E_i)$, es una cantidad conocida y $\log(\lambda_i)$ es una función que se puede asumir que depende de una combinación lineal de factores, esto es $\beta_0+\beta_1x_1 + \cdots + \beta_nx_n$, donde cada $x_i$ es una covariable y $\beta_i$ es el peso de la variable.
+
+
+Para incorporar covariables \(x_i = (1, x_{i1}, \dots, x_{ip})^\top\), se modela el riesgo relativo como:
+
+\[
+\log(\lambda_i) = x_i^\top \beta
+= \beta_0 + \beta_1 x_{i1} + \cdots + \beta_p x_{ip},
+\]
+
+lo cual implica:
+
+\[
+\lambda_i = \exp(x_i^\top \beta).
+\]
+
+Finalmente, la media $\mu_i$ queda estimada como:
+
+\[
+\log(\mu_i) = \log(E_i) + x_i^\top \beta.
+\]
+
+Donde el riesgo relativo está determinado por el efecto de las covariables y cada una es ponderada
+los coeficientes \(\beta\).
+
+
+
+## Estimación por Máxima Verosimilitud
+
+La estimación de parámetros por medio de Máxima Verosimilitud es uno de los primeros métodos que genera una aproximación puntual.
+
+Se asume que el número observado de casos \(Y_i\) sigue una distribución
+Poisson con media \(\mu_i\):
+
+\[
+Y_i \sim \text{Poisson}(\mu_i),
+\qquad
+\mu_i = E_i \lambda_i,
+\]
+
+donde \(E_i\) representa los casos esperados bajo una tasa de referencia
+estándar y \(\lambda_i\) el riesgo relativo.
+
+El riesgo relativo se modela como función de las covariables mediante:
+
+\[
+\lambda_i = \exp(x_i^\top \beta),
+\]
+
+por lo tanto:
+
+\[
+\mu_i = E_i \exp(x_i^\top \beta).
+\]
+
+La función de probabilidad de la distribución Poisson está dada por:
+
+\[
+P(Y_i = y_i)
+=
+\frac{\mu_i^{y_i}\exp(-\mu_i)}{y_i!}.
+\]
+
+Asumiendo independencia  entre observaciones, la función de
+verosimilitud es:
+
+\[
+L(\beta)
+=
+\prod_{i=1}^{n}
+\frac{
+\left(E_i \exp(x_i^\top \beta)\right)^{y_i}
+\exp\left(-E_i \exp(x_i^\top \beta)\right)
+}
+{y_i!}.
+\]
+
+Tomando logaritmos se obtiene la log-verosimilitud:
+
+\[
+\ell(\beta)
+=
+\sum_{i=1}^{n}
+\left[
+y_i \log(E_i)
++
+y_i x_i^\top \beta
+-
+E_i \exp(x_i^\top \beta)
+-
+\log(y_i!)
+\right].
+\]
+
+El estimador de máxima verosimilitud se define como:
+
+\[
+\hat{\beta}
+=
+\arg\max_{\beta}
+\ell(\beta).
+\]
+
+
+### Derivada de la función con respecto a $\beta$
+
+\[
+\frac{\partial \ell(\beta)}{\partial \beta} = \sum_{i=1}^{n} ( 0 + y_i x_i-E_i\exp^{(x_i^T \beta) } x_i)
+\]
+
+
+
+\[
+\frac{\partial \ell(\beta)}{\partial \beta} = \sum_{i=1}^{n} (y_i x_i)-\sum_{i=1}^{n}E_i\exp^{(x_i^T \beta) } x_i
+\]
+
+\[
+\frac{\partial \ell(\beta)}{\partial \beta} = \sum_{i=1}^{n} x_i(y_i -\mu_i)
+\]
+
+
+Consideremos una matriz $X\in R^{n,m}$, $y\in R^{n,1}, \mu \in R^{n,1}$, en notacion matricial
+
+$X^T(\mathbf{y}-\mathbf{\mu}) =0$.
+
+No tiene una solución cerrada.
+
+
+### Segunda derivada (Hessiano) para un Máximo
+
+La función  está dada por:
+
+\[
+\frac{\partial \ell(\beta)}{\partial \beta}
+=
+\sum_{i=1}^{n}
+x_i (y_i - \mu_i),
+\]
+
+donde:
+
+\[
+\mu_i = E_i \exp(x_i^\top \beta).
+\]
+
+La segunda derivada o matriz Hessiana se obtiene derivando nuevamente respecto
+a \(\beta\):
+
+\[
+H(\beta)
+=
+\frac{\partial^2 \ell(\beta)}
+{\partial \beta \partial \beta^\top}.
+\]
+
+Dado que:
+
+\[
+\frac{\partial \mu_i}{\partial \beta}
+=
+\mu_i x_i,
+\]
+
+
+\[
+\frac{\partial \mu_i}{\partial \beta}
+=
+E_i \exp^{x_i^T\beta}x_i
+\]
+
+se obtiene:
+
+\[
+H(\beta)
+=
+-\sum_{i=1}^{n}
+\mu_i x_i x_i^\top.
+\]
+
+En notación de matrices :
+
+\[
+H(\beta)
+=
+- X^\top W X,
+\]
+
+donde:
+
+\[
+W =
+\mathrm{diag}(\mu_1,\mu_2,\dots,\mu_n)
+\]
+
+es una matriz diagonal de pesos dependientes del valor esperado bajo el modelo.
+
+
+### Esquema de Newton–Raphson para optimizar \(\beta\)
+
+La estructura base para optimizar con el método de Newton-Rapson es
+
+$x_{k+1}= x_k - \frac{f'(x_k)}{f''(x_k)}$
+
+Para Nuestro caso de estudio son matrices, por lo cual la segunda deriva corresponde al hessiano y especificamente se utiliza la inversa.
+
+El estimador de máxima verosimilitud \(\hat{\beta}\) se obtiene resolviendo la ecuación de score:
+
+\[
+\frac{\partial \ell(\beta)}{\partial \beta}=0.
+\]
+
+En el modelo Poisson con *offset* \(\log(E_i)\), la primera derivada y la segunda derivada (Hessiano) son:
+
+\[
+U(\beta)=\sum_{i=1}^{n} x_i (y_i-\mu_i)=X^\top (y-\mu),
+\qquad
+\mu_i = E_i \exp(x_i^\top \beta),
+\]
+
+\[
+H(\beta)=\frac{\partial^2 \ell(\beta)}{\partial \beta \partial \beta^\top}
+=
+-\sum_{i=1}^{n}\mu_i x_i x_i^\top
+=
+- X^\top W X,
+\qquad
+W=\mathrm{diag}(\mu_1,\ldots,\mu_n).
+\]
+
+El esquema base de Newton–Raphson actualiza \(\beta\) como:
+
+\[
+\beta^{(k+1)}=\beta^{(k)} - H(\beta^{(k)})^{-1}U(\beta^{(k)}).
+\]
+
+Sustituyendo \(U(\beta)\) y \(H(\beta)\) del Poisson GLM:
+
+\[
+\beta^{(k+1)}
+=
+\beta^{(k)}
++
+\left(X^\top W^{(k)} X\right)^{-1}
+X^\top \left(y-\mu^{(k)}\right),
+\]
+
+donde:
+
+\[
+\mu^{(k)}_i = E_i \exp(x_i^\top \beta^{(k)}),
+\qquad
+W^{(k)}=\mathrm{diag}(\mu^{(k)}_1,\ldots,\mu^{(k)}_n).
+\]
+
+En la práctica, la iteración continúa hasta convergencia, por ejemplo cuando
+\(\|\beta^{(t+1)}-\beta^{(t)}\|\) o \(\|U(\beta^{(t)})\|\) es suficientemente pequeña.
+
+
+
+
+
+
+## Aplicación a los casos de Suicidios.
+
+En R el ajuste del modelo por medio de la libreria MASS, estima los parámetros por medio de MLE, y combinando con la función predict se puede obtner el Response y el Link del modelo.
+
+$\log(\mu_i) = \log(E_i) + log(\lambda_i)$
+
+
+
+```{r librerias}
+library(DBI)
+library(RPostgres)
+library(dplyr)
+library(tidyr)
+library(reshape2)
+library(scico)
+library(ggplot2)
+library(purrr)
+library(broom)
+```
+
+
+```{r db}
+
+con <- dbConnect(
+  RPostgres::Postgres(),
+  dbname = "db_geoinps",
+  host = "localhost",
+  port = 5432,
+  user = "postgres",
+  password = "admin"
+)
+```
+
+
+```{r load data from database}
+
+df<-dbGetQuery(con,"select * from mvw_dataset_salud_mental order by year, cvegeo")
+
+
+```
+
+```{r ajustar tipos de datos}
+df <- df %>%
+  mutate(
+    year = as.integer(year),
+    y = as.numeric(y),
+    esperados = as.numeric(esperados),
+    poblacion = as.numeric(poblacion)
+  ) %>%
+  filter(!is.na(y), !is.na(esperados), esperados > 0)
+```
+
+
+
+## Ajuste por Poisson
+
+A traves de la libreria MAAS se ajustara el modelo de Poisson con las siguientes covariables:
++ Tasa de depresion 
++ Tasa de violencia intrafamiliar
++ Tasa de uso de sustancias legales
++ Tasa de uso de sustancias no legales
++ Tasa de psiquiatras
++ Tasa de Psicologos
+
+
+```{r Ajustando el modelo con MAAS}
+
+years <- unique(df$year)
+modelos <- map(years, function(yr) {
+  df_yr <- df %>% filter(year == yr)
+  
+  glm(y ~ tasa_depresion + 
+        tasa_sust_legales +
+        tasa_sust_no_legales +
+        tasa_violencia +
+        tasa_psiquiatras + 
+        tasa_psicologos,
+      offset = log(esperados),
+      data = df_yr,
+      family = poisson)
+})
+```
+
+
+## Extraer los coeficientes del modelo
+
+
+
+```{r significancia de los coeficientes}
+
+resultados <- map2_dfr(modelos, years, function(mod, yr) {
+  tidy(mod, conf.int = TRUE) %>%
+    mutate(
+      year          = yr,
+      IRR           = exp(estimate),
+      IRR_low       = exp(conf.low),
+      IRR_high      = exp(conf.high),
+      significancia = case_when(
+        p.value < 0.001 ~ "***",
+        p.value < 0.01  ~ "**",
+        p.value < 0.05  ~ "*",
+        p.value < 0.10  ~ ".",
+        TRUE            ~ ""
+      )
+    ) %>%
+    select(year, term, estimate, IRR, IRR_low, IRR_high, p.value, significancia)
+}) %>%
+  arrange(year, term)
+
+#print(resultados, n = Inf)
+write.csv(resultados,"coeficientes_poisson.csv")
+
+
+```
+
+
+
+
+### Coeficientes y Significancia.
+
+Una vez ajustado el modelo, y mediante la matriz de covarianzas, se determina la significancia de los coeficientes $\mathbf{\beta}$. La significancia es determinada mediante  la inversa de la matriz negativa del Hessiano.
+
++ Hessiana de la Log Verosimilitud del Modelo Poisson $\frac{\partial^2 L}{\partial\beta\partial\beta} = -X^TWX^T$. Es negativa semidefinida.
+
++ Informacion de Fisher  $-\frac{\partial^2 L}{\partial\beta\partial\beta} = X^TWX^T= I(\hat\beta)$, Positiva definida.
+
++ Matriz de Covarianzas $\hat{var(\hat{\beta})} = I(\hat{\beta})= (X^TWX)^{-1}$
+
+
+De acuerdo con Hilbe, los errores estandar de los coeficientes $\text{SE}(\hat{\beta_j}) = \sqrt{I(\hat{\beta})^{-1}_{jj}}$. Solo la diagonal principal que contiene $\mu_j$
+
+
+Entonces el Z-Value esta dado por:
+
+$\text{z-value} = \frac{\hat{\beta}_j}{\sqrt{I(\hat{\beta})^{-1}_{jj}}}$
+
+
+Por propiedades de los estimadores de Máxima Verosimilitud siempre converge a una distribucion Normal centrada en $\beta$ y con varianza dada por la inversa de la matriz de información de Fisher.
+
+Se plantean las siguientes hipótesis
+
++ $H_0: \beta_j=0$ La covariable no tiene efecto.
+
++ $H_0: \beta_j \neq 0$ La covariable  tiene efecto.
+
+**En la práctica significa que IRR es igual a 1, versus diferente de 1**.
+
+Por el estadístico Z-Value, si $|z|>z_{\frac{\alpha}{2}}$, se rechaza $H_0$.
+
+Asumiendo que $z_{\frac{\alpha}{2}}$, proviene de la distribución normal estandar.
+
+| Símbolo | α      | P-valor   | \|z\| > z(α/2) | Interpretación             |
+|:-------:|:------:|:---------:|:--------------:|:---------------------------|
+| `***`   | 0.001  | p < 0.001 | 3.291          | Muy significativo          |
+| `**`    | 0.01   | p < 0.01  | 2.576          | Altamente significativo    |
+| `*`     | 0.05   | p < 0.05  | 1.960          | Significativo              |
+| `.`     | 0.10   | p < 0.10  | 1.645          | Marginalmente significativo|
+|         | ≥ 0.10 | p ≥ 0.10  | —              | No significativo           |
+
+
+
+Por p-value, rechar $H_0$, si $\text{p-value}<\alpha$.
+
+------
+***Caso Ejemplo***
+
+```{r caso ejemplo}
+
+# Extraer SE de tasa_depresion para cada año
+se_depresion <- map2_dfr(modelos, years, function(mod, yr) {
+  
+  # Matriz de covarianzas
+  V <- vcov(mod)
+  
+  # SE de tasa_depresion solo la diagonal principal
+  se <- sqrt(V["tasa_depresion", "tasa_depresion"])
+  
+  # Estadístico z y p-valor
+  beta <- coef(mod)["tasa_depresion"]
+  z    <- beta / se
+  p    <- 2 * (1 - pnorm(abs(z)))
+  
+  data.frame(
+    year  = yr,
+    beta  = beta,
+    SE    = se,
+    z     = z,
+    p     = p,
+    IRR   = exp(beta),
+    IC_low  = exp(beta - 1.96 * se),
+    IC_high = exp(beta + 1.96 * se)
+  )
+})
+
+
+
+```
+
+
+```{r visualizacion depresion}
+
+library(kableExtra)
+
+knitr::kable(se_depresion,
+  digits    = 4,
+  col.names = c("Año", "β", "SE", "z", "p-valor", "IRR", "IC 2.5%", "IC 97.5%"),
+  caption   = "Estimaciones para Tasa de Depresión por año"
+) %>%
+  kable_styling(
+    bootstrap_options = c("striped", "hover", "condensed"),
+    full_width        = TRUE
+  ) %>%
+  row_spec(which(se_depresion$p < 0.05), background = "#fff3cd") 
+
+```
+
+Se observa que para el 2012, el estadístico Z=9.19 es mayor a 1.96, se rechaza $H_0$, entonces la covariable depresión es significativa.
+
+
+
+Este proceso se repite para todas las covariables.
+
+
+### Visualización de la significancia de los coeficientes.
+
+```{r heatmap de los coefcientes significativos}
+heat_data <- resultados %>%
+  filter(term != "(Intercept)") %>%
+  mutate(
+    etiqueta = paste0(round(IRR, 2), significancia),
+    term = factor(term,
+      levels = c(
+        "tasa_depresion",
+        "tasa_sust_legales",
+        "tasa_sust_no_legales",
+        "tasa_violencia",
+        "tasa_psiquiatras",
+        "tasa_psicologos"
+      ),
+      labels = c(
+        "Depresión",
+        "Sust. Legales",
+        "Sust. No Legales",
+        "Violencia",
+        "Psiquiatras",
+        "Psicólogos"
+      )
+    )
+  )
+
+# Heatmap
+ggplot(heat_data, aes(x = factor(year), y = term, fill = IRR)) +
+  geom_tile(color = "white", linewidth = 0.5) +
+  geom_text(aes(label = etiqueta), size = 2.5, color = "black") +
+  scale_fill_gradient2(
+    low      = "#2166AC",   # Efecto protector <1
+    mid      = "white",     # Sin efecto = 1 (neutro)
+    high     = "#D6604D",   # Incrementa el riesgo
+    midpoint = 1,
+    name     = "IRR"
+  ) +
+  labs(
+    title    = "Riesgo Relativo (IRR) por año y covariable (Modelo Poisson)",
+    subtitle = "Significancia: '.' p<0.10  '*' p<0.05  '**' p<0.01  '***' p<0.001",
+    x        = "Año",
+    y        = NULL
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    axis.text.x     = element_text(angle = 45, hjust = 1),
+    panel.grid      = element_blank(),
+    legend.position = "right"
+  )
+
+ggsave("heatmap_coeficientes_poisson.png",dpi=300,bg="white")
+```
+
+
+### Interpretación de los coeficientes.
+
+De acuerdo a los resultados el efecto de cada coeficiente $\beta_j$, se mide mediante el $\exp(\beta_jx_j)$, cuando todos los otros coeficientes son 0. Ademas $x_j=1$, esto es para medir el efecto de incrementar o decrementar el riesgo cuando $x_j$ incrementa en una unidad.
+
+Para la covariable **Tasa de Depresión** por cada 100 mil habitantes en un municipio y año dado, se tienen las siguientes interpretaciones.
+
++ En el 2012 $IRR =\exp(\beta_j)= 1.02$, significa que la tasa de depresión incrementa en un 2% el riesgo relativo de suicidio, manteniendo las otras covariables constantes.
+
++ La depresión tiene un efecto de incrementar el riesgo trlativo al suicidio en todos los años.
+
+
+
+
+## Evaluación Bondad y Ajuste.
+
+De acuerdo con Hilbe, uno de los Test para evaluar el modelo es la **Devianza**, esto se define como
+
+$D = 2\sum_i^n L(y_i|y)-L(\mu_i|y_i)$, donde:
+
+- $D$ — devianza del modelo, estadístico de ajuste global
+- $\sum_{i=1}^n$ — suma sobre todas las $n$ observaciones
+- $L(y_i \mid y_i)$ — log-verosimilitud del **modelo saturado**, utiliza $y_i$ 
+como su propio parámetro, representa el ajuste perfecto inalcanzable
+- $L(\hat{\mu}_i \mid y_i)$ — log-verosimilitud del **modelo ajustado**, 
+utiliza los valores predichos $\hat{\mu}_i = \exp(X_i\hat{\beta} + \log(\text{esperados}_i))$
+- $L(y_i \mid y_i) - L(\hat{\mu}_i \mid y_i)$ — diferencia entre el techo 
+posible y lo que logra tu modelo; siempre $\geq 0$
+- Factor $2$ — escala la devianza para que bajo $H_0$ de buen ajuste siga 
+una distribución $\chi^2_{n-p}$, donde $p$ es el número de parámetros estimados
+
+
+Para Poisson la Devianza queda como:
+
+$D= 2\sum_i^n  y_i \log(\frac{y_i}{\mu_i})-(y_i-\mu_i)$
+
+
+Bajo $H_0$ de buen ajuste se espera que $D \sim \chi^2_{n-p}$, 
+
+Por otra parte es necesario evaluar el supuesto $E(Y)=V(Y)=\mu$
+
+El residuo de Pearson se define como:
+
+$$
+r_{Pi} =
+\frac{Y_i - \hat{\mu}_i}
+{\sqrt{\widehat{\mathrm{Var}}(Y_i)}}
+$$
+
+Bajo el modelo Poisson, como $\widehat{\mathrm{Var}}(Y_i)=\hat{\mu}_i$, se obtiene:
+
+$$
+r_{Pi} =
+\frac{Y_i - \hat{\mu}_i}
+{\sqrt{\hat{\mu}_i}}
+$$
+
+El estadístico global de Pearson es:
+
+$$
+X_P^2 =
+\sum_{i=1}^{n}
+\frac{(Y_i-\hat{\mu}_i)^2}{\hat{\mu}_i}
+$$
+
+Equivalente a:
+
+$$
+X_P^2 =
+\sum_{i=1}^{n} r_{Pi}^2
+$$
+
+El estimador del parámetro de dispersión es:
+
+$$
+\hat{\phi} =
+\frac{X_P^2}{n-p}
+=
+\frac{
+\sum_{i=1}^{n}
+\frac{(Y_i-\hat{\mu}_i)^2}{\hat{\mu}_i}
+}{n-p}
+$$
+
+donde $n$ es el número de observaciones y $p$ el número de parámetros estimados.
+
+Bajo el supuesto Poisson correcto:
+
+$$
+\mathbb{E}(X_P^2) \approx n-p
+\quad \Rightarrow \quad
+\mathbb{E}(\hat{\phi}) \approx 1
+$$
+
+
+
+```{r devianza por modelo year}
+# Devianza por año
+devianza_tabla <- map2_dfr(modelos, years, function(mod, yr) {
+  
+  D  <- deviance(mod)        # devianza residual
+  gl <- df.residual(mod)     # grados de libertad residuales
+  
+  data.frame(
+    year      = yr,
+    devianza  = round(D, 4),
+    gl        = gl,
+    razon_D_gl = round(D / gl, 4), # test de dispersion 
+    p_valor   = round(pchisq(D, gl, lower.tail = FALSE), 4)
+  )
+})
+
+knitr::kable(head(devianza_tabla,20),
+  col.names = c("Año", "D", "gl", "D/gl(Dispersion)", "p-valor"),
+  caption   = "Devianza residual por año"
+)
+
+write.csv(devianza_tabla,"devianza_poisson.csv")
+```
+
+### Guardamos los modelos Poisson
+
+```{r modelos Poisson}
+# Guardar
+saveRDS(modelos, file = "modelos_poisson.rds")
+
+# Cargar
+#modelos <- readRDS("modelos_poisson.rds")
+```
+
+
+## Estimación del Riesgo Relativo
+
+Al inicio se definió $\mu_i = E_i \times \lambda_i$, donde $\lambda_i=\exp(x_i^T \beta)$, entonces para estimar el riesgo relativo, en forma matricial, en R se estima con la funcion PREDICT con el parametro LINK.
+
+$\nu_i = log(E_i) + x_i^T \beta$
+
+$\nu_i-log(E_i) =   x_i^T \beta$
+
+$\exp(\nu_i-log(E_i)) = exp(x_i^T \beta)$
+
+$\exp(\nu_i-log(E_i)) = \lambda$
+
+```{r estimacion de lambda}
+
+df_resultados <- map2_dfr(modelos, years, function(mod, yr) {
+  
+  df %>% 
+    filter(year == yr) %>%
+    mutate(
+      mu_hat = fitted(mod),
+      lambda = exp(predict(mod, type = "link") - log(esperados))
+    )
+})
+
+
+```
+
+
+
+
+```{r tabla de riesgo relativo}
+tbl_riesgo_relativo <- df_resultados %>%
+  mutate(
+    cvegeo = as.character(cvegeo),
+    smr    = y / esperados
+  ) %>%
+  select(year, cvegeo, y, esperados, smr, mu_hat, lambda) %>%
+  rename(lambda_hat_poisson = lambda)
+
+# Ver tabla
+knitr::kable(head(tbl_riesgo_relativo,10),
+  col.names = c("Año", "CVEGEO", "Y", "Esperados", "SMR", "μ̂", "λ Poisson"),
+  digits    = 4,
+  caption   = "Riesgo Relativo Poisson por municipio y año"
+)
+
+```
+
+
+```{r almacenar la tabla}
+#X<-model.matrix(modelo)
+
+#beta<-coef(modelo)
+
+#lambda_r3<-exp(X%*%beta)
+#dbWriteTable(con,"tbl_riesgo_relativo_poisson",tbl_riesgo_relativo)
+
+```
+
+
+## Validación del modelo GLM con Poisson
+
+De acuerdo a **The World of Zero Inflation Modelos V1**, la validación del modelo debe continuar aún cuando se tenga presencia de sobredispersión. La visualización de los residuos de Pearson nos permite detectar patrones no lineales, para considerar mas flexi
+
+
++ Grafico Residuos versus Ajustados
+
+
+```{r compute residuos}
+
+df_residuos <- map2_dfr(modelos, years, function(mod, yr) {
+  df %>% filter(year == yr) %>%
+    mutate(
+      res_pearson  = residuals(mod, type = "pearson"),
+      mu_hat       = fitted(mod),
+      #mu_hat      = mod['fitted_values']
+      year         = yr
+    )
+})
+```
+
+
+### Residuos de Pearson versus Valores Ajustados
+
+Los residuos de pearson son $r_i = \frac{y_i-\hat{\mu_i}}{\sqrt{\hat\mu_i}}$
+
+y los valores ajustados son $\mu_i = E_i \lambda_i = E_i \exp(x_i^T\beta)$
+
+
+```{r plot residuos pearson versus ajustados}
+
+ggplot(df_residuos, aes(x =  mu_hat, y = res_pearson)) +
+  geom_point(alpha = 0.3, size = 0.8) +
+  geom_hline(yintercept = 0, color = "red", linetype = "dashed") +
+  #geom_smooth(method = "loess", color = "blue", se = FALSE) +
+  facet_wrap(~ year, ncol = 4) +
+  scale_y_continuous(breaks = seq(0, 200, by = 20))+
+  coord_cartesian() +
+  labs(title = "Residuos Pearson vs Valores Ajustados",
+       x = "μ̂", y = "Residuos Pearson") +
+  theme_minimal()
+
+ggsave("residuos_pearson_vs_fitted.png",dpi=300,bg="white")
+
+```
+
+**Conclusión**
+
+Los residuos muestran cambios a partir del 2015 con la aparición de outliers reflejando que sobrestima los valores ajustados, principalmente en municipios donde los valores son extremos. Esto significa que las residuos crecen cuando crece $\mu$, lo cual no deberia ser porque la varianza es iguala $\mu$.
+
+
+### Residuos versus Covariables
+
+```{r residuos versus depresion}
+ggplot(df_residuos, aes(x =  tasa_depresion, y = res_pearson)) +
+  geom_point(alpha = 0.3, size = 0.8) +
+  geom_hline(yintercept = 0, color = "red", linetype = "dashed") +
+  #geom_smooth(method = "loess", color = "blue", se = FALSE) +
+  facet_wrap(~ year, ncol = 4) +
+  #scale_y_continuous(breaks = seq(0, 200, by = 20))+
+  #scale_x_continuous(trans = "log1p")+
+  coord_cartesian() +
+  labs(title = "Residuos Pearson vs Tasa de Depresion",
+       x = "Tasa Depresion", y = "Residuos Pearson") +
+  theme_minimal()
+
+ggsave("residuos_pearson_vs_Tasa_Depresion.png",dpi=300,bg="white")
+
+
+
+ggplot(df_residuos, aes(x =  tasa_sust_legales, y = res_pearson)) +
+  geom_point(alpha = 0.3, size = 0.8) +
+  geom_hline(yintercept = 0, color = "red", linetype = "dashed") +
+  #geom_smooth(method = "loess", color = "blue", se = FALSE) +
+  facet_wrap(~ year, ncol = 4) +
+  #scale_y_continuous(breaks = seq(0, 200, by = 20))+
+  #scale_x_continuous(trans = "log1p")+
+  coord_cartesian() +
+  labs(title = "Residuos Pearson vs Tasa de Sustancias Legales",
+       x = "Tasa de Sustancias Legales", y = "Residuos Pearson") +
+  theme_minimal()
+
+ggsave("residuos_pearson_vs_Tasa_sust_legales.png",dpi=300,bg="white")
+
+
+```
+
+
+### Observados versus Ajustados
+
+
+```{r observados versus ajustados}
+ggplot(df_residuos, aes(x =  mu_hat, y = y)) +
+  geom_point(alpha = 0.3, size = 0.8) +
+  geom_hline(yintercept = 0, color = "red", linetype = "dashed") +
+  #geom_smooth(method = "loess", color = "blue", se = FALSE) +
+  facet_wrap(~ year, ncol = 4) +
+  #scale_y_continuous(breaks = seq(0, 200, by = 20))+
+  #scale_x_continuous(trans = "log1p")+
+  coord_cartesian() +
+  labs(title = "Observados versus Ajustados",
+       x = "Ajustados", y = "Observados") +
+  theme_minimal()
+
+ggsave("observados_versus_ajustados.png",dpi=300,bg="white")
+
+```
+
+Las colas de la distribucion no las ajusta correctamente.
+
+
+## Pseudo $R^2$
+
+El pseudo $R^2$, no indica que porcentaje de variabilidad explica el modelo, sino cuanto mejora el modelo comparado con uno nulo y con covariables.
+
+$R^2_{pesudo}= \frac{\text{Null Deviance}-\text{Residual Deviance}}{\text{Null Deviance}}$
+
+$R^2_{pesudo}= 1-\frac{\text{Residual Deviance}}{\text{Null Deviance}}$
+
+
+Si es cercano a 0, significa que $\frac{\text{Residual Deviance}}{\text{Null Deviance}} \approx 1$, lo cual conlleva que ${Residual Deviance} \approx \text{Null Deviance}$, lo que significa que el modelo nulo y el modelo con covariables son parecidos, esto es que las covariables explican muy poco los conteos.
+
+
+
+```{r estimacion pseudo r2}
+
+df_r2 <- map2_dfr(modelos, years, function(mod, yr) {
+  
+  data.frame(
+    year = yr,
+    null_deviance = mod$null.deviance,
+    residual_deviance = mod$deviance,
+    pseudo_r2 = 1 - (mod$deviance / mod$null.deviance),
+    df_null = mod$df.null,
+    df_residual = mod$df.residual
+  )
+})
+
+df_r2
+
+```
+
+
+```{r plot pseudo r year}
+
+ggplot(df_r2, aes(x = year, y = pseudo_r2)) +
+  geom_line() +
+  geom_point() +
+  theme_minimal() +
+  labs(title = "Pseudo R² por año",
+       y = "Pseudo R² (Deviance)",
+       x = "Año")
+
+ggsave("pseudo_r_year.png",dpi=300,bg="white")
+
+```
+
+
+## Referencias
+
++ Hilbe, J. M. (2014). Modeling Count Data. Cambridge University Press.
+
++ Zuur, A. F., & Ieno, E. N. (2016). The World of Zero-Inflated Models: Volume 1 – Using GLM and GLMM. Highland Statistics Ltd.
+
+```{r librerias para el mapa }
+library(sf)
+library(tmap)
+```
+
+```{r load municipios}
+
+shp_municipios <- st_read(con, query = "SELECT cvegeo, geom FROM tbl_municipios")
+shp_municipios <- shp_municipios %>%
+  mutate(cvegeo = as.character(cvegeo))
+```
+
+
+
+
+
